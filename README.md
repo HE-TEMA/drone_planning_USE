@@ -5,6 +5,7 @@ UAV path planner for search & rescue and catastrophe surveillance
 Build image with:
 ```
 docker build -t drone_planning .
+```
 
 Needed environment variables are printed if they are not given. 
 
