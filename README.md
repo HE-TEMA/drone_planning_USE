@@ -35,4 +35,12 @@ docker run -p {p1}:{p2} \
     -e NOTIFY_ENDPOINT={value3} \
 drone_planning
 ```
+To avoid using the docker virtual network interface and to use the physical of your PC/machine use:
+```
+docker run --network host \
+    -e MINIO_ACCESS_KEY={value1} \
+    -e MINIO_SECRET_KEY={value2} \
+    -e NOTIFY_ENDPOINT={value3} \
+drone_planning
+```
 where {} must be substituted with the corresponding values. Optional variables can be updated using the same process.
