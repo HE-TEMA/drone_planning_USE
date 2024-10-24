@@ -47,6 +47,7 @@ where {} must be substituted with the corresponding values. Optional variables c
 
 ## Testing
 As of now, the planning algorithm is not finished and the component only outputs a test json file to MinIO and updates the corresponding entity. Once the image starts running, the component checks if an alert or a Maps4Flood/Maps4Fire entity is present in the context broker and computes the planning with the last updated entity (currently no real planning is done). If our entity and required suscriptions do not exist, the component automatically creates them.
+
 Once this is done, a WebAPI is exposed and the component starts to listen for notifications for either Maps4Flood or Maps4Fire. If any of them is updated, it computes a new plan with the updated information.
 The WebAPI also provides the current status of the component via json if a request or a regular access is done to the root direction of the HOST direction, which is "localhost" by default.
 
