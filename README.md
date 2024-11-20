@@ -11,7 +11,7 @@ docker build -t drone_planning .
 ### Running
 The simplest command to run the image once built is:
 ```
-docker run -p 8080:PORT \
+docker run -p PORT:8080 \
     -e MINIO_ACCESS_KEY=... \
     -e MINIO_SECRET_KEY=... \
     -e PUBLIC_IP=... \
@@ -56,5 +56,3 @@ Required environment variable names are printed if they are missing.
 As of now, the planning algorithm is not finished and the component only outputs a test json file to MinIO, updating the linked entity in the process. Once the image starts running, the component checks if an alert or a Maps4Flood/Maps4Fire entity is present in the context broker and computes the planning with the last updated entity (currently no real planning is done). If our entity and/or Context Broker suscription do not exist, the component automatically creates them.
 
 Once this is done, a web server is started and the component starts to listen for Maps4Flood/Maps4Fire update notifications sent by the Context Broker. When an update is received, the program computes a new plan with the updated information, uploading it onto the MinIO database.
-
-
