@@ -107,7 +107,3 @@ modules/                        Planning and geometry implementation
 generate_tema_outputs_local.py  Shared OGM and route-generation algorithms
 data/tema_integration/          UAVTrajectory entity template
 ```
-
-Development experiments, generated route outputs, OGMs, archives, local
-configuration files, caches, and Python build artifacts are intentionally
-excluded by `.gitignore`.
