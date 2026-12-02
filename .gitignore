@@ -71,3 +71,4 @@ dlp_input.json
 /data/input_files/
 /data/tema_integration/og_routes_fixed.json
 /tema/delete_subscription.sh
+tema_env_file
