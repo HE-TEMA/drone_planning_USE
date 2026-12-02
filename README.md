@@ -111,11 +111,3 @@ data/tema_integration/          UAVTrajectory entity template
 Development experiments, generated route outputs, OGMs, archives, local
 configuration files, caches, and Python build artifacts are intentionally
 excluded by `.gitignore`.
-
-## Limitations
-
-The service generates and publishes route proposals. It does not directly fly
-the UAVs, execute autopilot missions, or guarantee obstacle avoidance beyond
-the planner's map and hazard-mask constraints. Operational deployment must
-validate route length, battery, airspace, geofence, obstacle, and payload
-constraints for the selected UAV and camera.
