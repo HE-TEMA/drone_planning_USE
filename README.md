@@ -1,58 +1,121 @@
-# FireFlies: Drone_Planning
-UAV path planner for search & rescue and catastrophe surveillance
+# PDM-tech-04: Drone Planning
 
-## Docker setup
-### Building
-Build image with:
+PDM-tech-04 is the TEMA drone-planning service. It receives Orion/NGSI-LD
+notifications for Alerts and Maps4Fire/Maps4Flood products, downloads the
+referenced occupancy-grid map from MinIO, generates UAV survey trajectories,
+uploads valid GeoJSON routes to MinIO, and updates the UAVTrajectory entity in
+the Context Broker.
+
+The service is implemented as a Flask application and is packaged with
+`Dockerfile_TEMA`.
+
+## Runtime workflow
+
+1. The service starts and verifies or creates its UAVTrajectory entity and NGSI-LD subscription.
+2. An Alert notification is used to cache the mission configuration for its `bm_id`.
+3. A Maps4Fire or Maps4Flood notification identifies the MinIO bucket, object name, and `bm_id` of the OGM.
+4. The service downloads the OGM, computes the survey mask, and generates one or more routes.
+5. Empty or invalid routes are discarded. Valid routes are serialized as GeoJSON `LineString` features.
+6. The valid route file is uploaded to MinIO and the UAVTrajectory entity is updated with its object name and timestamp.
+
+For Maps4Flood, the current planner uses probability limits `0.20 <= p < 0.90`,
+the 30th uncertainty quantile, and a minimum region size of 50 cells. The
+selected regions are unified with a convex hull before lawnmower route
+generation, which provides a continuous survey area and cleaner parallel
+coverage lines. The fallback sweep distance is 70 m; an Alert-provided
+`uav.value.sweep_m` overrides it. Maps4Fire retains hazard avoidance and its
+fire-specific parameters.
+
+## Alert UAV configuration
+
+The planner reads the following optional `uav` property from an Alert:
+
+```json
+{
+  "uav": {
+    "type": "Property",
+    "value": {
+      "common_base": {
+        "type": "Point",
+        "coordinates": ["<longitude>", "<latitude>"]
+      },
+      "multi_uav": {
+        "enabled": "<boolean>",
+        "number_of_uavs": "<positive integer or null>"
+      },
+      "sweep_m": "<number>"
+    }
+  }
+}
 ```
-docker build -t drone_planning .
+
+`enabled: false` produces one UAV route. With `enabled: true`, a positive
+`number_of_uavs` requests that exact number; when it is omitted or null, the
+planner estimates the required count using its route-length budget. The common
+base is used as the start and return point for all generated routes.
+
+## Build
+
+From the repository root:
+
+```bash
+docker build -f Dockerfile_TEMA -t drone-planning-use:latest .
 ```
 
-### Running
-The simplest command to run the image once built is:
+The image builds the EnergyAwareMCPP dependency and installs the pinned Python
+dependencies from `requirements.txt`.
+
+## Run
+
+MinIO credentials and the public notification address are required at runtime.
+Do not commit them to the repository.
+
+```bash
+docker run --rm -p 8080:8080 \
+  -e MINIO_ACCESS_KEY='<minio-access-key>' \
+  -e MINIO_SECRET_KEY='<minio-secret-key>' \
+  -e PUBLIC_IP='<public-host-or-ip:port>' \
+  -e APPLICATION_ROOT='pdm04' \
+  -e NOTIFY_ENDPOINT='notify' \
+  -e BROKER_URL='https://orion.tema.digital-enabler.eng.it' \
+  -e MINIO_ENDPOINT='storage.tema.digital-enabler.eng.it:443' \
+  -e BUCKET_NAME='use' \
+  -e ENTITY_ID='urn:ngsi-ld:tema:USE:PDM04:UAVTrajectory:05' \
+  -e ENTITY_TYPE='UAVTrajectory' \
+  -e SUBSCRIPTION_ID='subscription:urn:ngsi-ld:tema:USE:PDM04:UAVTrajectory:dmalian_trial' \
+  drone-planning-use:latest
 ```
-docker run -p PORT:8080 \
-    -e MINIO_ACCESS_KEY=... \
-    -e MINIO_SECRET_KEY=... \
-    -e PUBLIC_IP=... \
-    -e APPLICATION_ROOT=... \
-    -e NOTIFY_ENDPOINT=... \
-drone_planning
+
+The notification endpoint is:
+
+```text
+https://<PUBLIC_IP>/pdm04/notify/
 ```
 
-Where `PORT` is the host machine port to bind the webserver to.
+Useful endpoints are `/health`, `/status/`, and `/debug/minio`. The debug
+endpoint should be protected or disabled in production because it performs
+MinIO diagnostics.
 
-The URL used for the component is the following one:
+## Repository layout
+
+```text
+Dockerfile_TEMA                 Container build definition
+requirements.txt                Pinned Python dependencies
+tema.py                         Application entrypoint
+tema/                           Flask service, configuration, MinIO, NGSI-LD
+modules/                        Planning and geometry implementation
+generate_tema_outputs_local.py  Shared OGM and route-generation algorithms
+data/tema_integration/          UAVTrajectory entity template
 ```
-http[s]://<PUBLIC_IP>/<APPLICATION_ROOT>/<NOTIFY_ENDPOINT>/
-```
-To change the `PUBLIC_IP`, `APPLICATION_ROOT` and `NOTIFY_ENDPOINT` values, pass them as environment variables.
 
-Here's an example:
-```
-http[s]://orion.tema.digital-enabler.eng.it:4034/pdm04/notify/
-```
-This would require `PUBLIC_IP=orion.tema.digital-enabler.eng.it:4034`, `APPLICATION_ROOT=pdm04` & `NOTIFY_ENDPOINT=notify`.
+Development experiments, generated route outputs, OGMs, archives, local
+configuration files, caches, and Python build artifacts are intentionally
+excluded by `.gitignore`.
 
-----
+## Limitations
 
-All environment variables available:
-
-- (**required**) **MINIO_ACCESS_KEY**: Access key of the MinIO database.
-- (**required**) **MINIO_SECRET_KEY**: Secret key of the MinIO database.
-- (**required**) **PUBLIC_IP**: The public domain or IP address of the machine. May include its port.
-- **APPLICATION_ROOT**: Root URL used by the component webserver. If empty, the application will use `/` as its root. Default value: (empty)
-- **NOTIFY_ENDPOINT**: URL component used for the subscription notification. Default value: `notify`
-- **BROKER_URL**: URL of the context broker. Default value: `https://orion.tema.digital-enabler.eng.it`
-- **ENTITY_ID**: ID of our entity. Default value: `urn:ngsi-ld:tema:USE:PDM04:UAVTrajectory`
-- **ENTITY_TYPE**: Type of our entity. Default value: `UAVTrajectory`
-- **SUBSCRIPTION_ID**: ID of the subscription created in the Context Broker. Default value: `subscription:urn:ngsi-ld:tema:USE:PDM04:UAVTrajectory`
-- **MINIO_ENDPOINT**: URL of the MinIO database to use for uploading/downloading data. Default value: `storage.tema.digital-enabler.eng.it:443`
-- **BUCKET_NAME**: Name of the MinIO bucket used to upload files to. Default values: `naples`
-
-Required environment variable names are printed if they are missing. 
-
-## Behavior
-As of now, the planning algorithm is not finished and the component only outputs a test json file to MinIO, updating the linked entity in the process. Once the image starts running, the component checks if an alert or a Maps4Flood/Maps4Fire entity is present in the context broker and computes the planning with the last updated entity (currently no real planning is done). If our entity and/or Context Broker suscription do not exist, the component automatically creates them.
-
-Once this is done, a web server is started and the component starts to listen for Maps4Flood/Maps4Fire update notifications sent by the Context Broker. When an update is received, the program computes a new plan with the updated information, uploading it onto the MinIO database.
+The service generates and publishes route proposals. It does not directly fly
+the UAVs, execute autopilot missions, or guarantee obstacle avoidance beyond
+the planner's map and hazard-mask constraints. Operational deployment must
+validate route length, battery, airspace, geofence, obstacle, and payload
+constraints for the selected UAV and camera.

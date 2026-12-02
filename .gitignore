@@ -1,0 +1,66 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*.so
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+
+# Local secrets and configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+minio.json
+subscriptions.json
+env_variables.txt
+
+# Local tests and request payloads
+*_test.http
+test_*.py
+test_*.json
+debug_processing.py
+send_test_update.py
+telemetry_requests.py
+statistic_generation.py
+validation_sims.py
+translation_script.py
+generate_json.py
+plot_real_trajectory.py
+trajectories_sim.py
+uav_positions.txt
+MADU1_plan.json
+
+# Generated planning data and visualizations
+DMALIAN_TRIAL/
+out_*/
+fireflies/
+tema_planning_outputs_*/
+*.zip
+*.tif
+*.tiff
+*.npy
+*.csv
+*.png
+*.aux.xml
+cache/
+export/
+
+# Documentation exports and local handoff notes
+docs/
+README_CODEX_HANDOFF.md
+README_TEMA.md
+
+# Local tools and legacy components not used by the TEMA web app
+Dockerfile_DLP
+Dockerfile_TEMA_Ijjeh
+/main.py
+uavnavigation.py
+uavnavigation/
+dlp_input.json
