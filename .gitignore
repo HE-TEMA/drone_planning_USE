@@ -51,6 +51,8 @@ tema_planning_outputs_*/
 *.aux.xml
 cache/
 export/
+/export
+/data/tema_integration/.gitignore
 
 # Documentation exports and local handoff notes
 docs/
