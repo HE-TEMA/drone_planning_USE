@@ -64,3 +64,8 @@ Dockerfile_TEMA_Ijjeh
 uavnavigation.py
 uavnavigation/
 dlp_input.json
+/__init__.py
+/tests/
+/data/input_files/
+/data/tema_integration/og_routes_fixed.json
+/tema/delete_subscription.sh
